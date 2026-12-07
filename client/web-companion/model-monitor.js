@@ -127,9 +127,11 @@
     const transfer = state.sourceTransfer?.running === true || state.storageJob?.running === true && state.storageJob.blocksProcessing !== false;
     startTagger.disabled = !connected || runtimeActionPending || transfer || loaded || preparing || running.length > 0 || state.job?.running === true || state.aiSearch?.running === true || !state.settings?.modelConfigured || !state.settings?.projectorConfigured;
     unloadModel.disabled = !connected || runtimeActionPending || !(loaded || preparing || modelWork || state.job?.running === true);
+    // Only tagging that has actually stopped for its originals belongs beside the
+    // model controls. A running job with a few originals set aside reports them in
+    // its own activity strip; repeating that here read as a permanent warning.
     blockedTagging = queue.find(job => job.kind === 'tagging'
-      && (job.state === 'paused' && ['source-waiting', 'source-missing', 'safety-source'].includes(job.pauseReason)
-        || taggingRecovery(job) && ['running', 'queued'].includes(job.state) && Number(job.waitingOriginalCount || job.deferredOriginalCount || 0) > 0)
+      && job.state === 'paused' && ['source-waiting', 'source-missing', 'safety-source'].includes(job.pauseReason)
       && (taggingRecovery(job) || ['reviewIdentity', 'allowAccess'].includes(job.sourceNextAction?.kind))
       && (job.sourceNextAction?.sourceId || job.sourceId)) || null;
     const recovery = blockedTagging && taggingRecovery(blockedTagging);

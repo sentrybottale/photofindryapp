@@ -6,7 +6,7 @@ PhotoFindry tags and searches photographs locally on Apple-silicon Mac, Linux x8
 
 ## Install the current beta
 
-**Mac: 0.3.0-beta.13 · build 151** — [release notes and downloads](https://github.com/sentrybottale/photofindryapp/releases/tag/v0.3.0-beta.13). **Windows: 0.3.0-beta.11 · build 149** ([release](https://github.com/sentrybottale/photofindryapp/releases/tag/v0.3.0-beta.11)). **Linux: 0.3.0-beta.8 · build 142** ([release](https://github.com/sentrybottale/photofindryapp/releases/tag/v0.3.0-beta.8)).
+**Mac: 0.3.0-beta.14 · build 152** — [release notes and downloads](https://github.com/sentrybottale/photofindryapp/releases/tag/v0.3.0-beta.14). **Windows: 0.3.0-beta.11 · build 149** ([release](https://github.com/sentrybottale/photofindryapp/releases/tag/v0.3.0-beta.11)). **Linux: 0.3.0-beta.8 · build 142** ([release](https://github.com/sentrybottale/photofindryapp/releases/tag/v0.3.0-beta.8)).
 
 Choose the instructions for the computer where you will run PhotoFindry:
 
@@ -47,7 +47,7 @@ The clean [client snapshot](client/) is MIT, covering the browser UI, native lau
 
 # Install PhotoFindry
 
-**Mac: 0.3.0-beta.13 · build 151. Linux: 0.3.0-beta.8 · build 142. Windows: 0.3.0-beta.11 · build 149.** Installation guide updated 28 November 2026.
+**Mac: 0.3.0-beta.14 · build 152. Linux: 0.3.0-beta.8 · build 142. Windows: 0.3.0-beta.11 · build 149.** Installation guide updated 7 December 2026.
 
 PhotoFindry installs a local background companion and opens a browser workspace. The public website does not receive your photos or library session. You do not need a PhotoFindry account, a subscription, a compiler, or a checkout of this repository.
 
@@ -177,7 +177,7 @@ Linux build 142 installation, update and real-model checks were performed on an 
 3. **Add a small source folder in Files.** Choose the existing originals folder with the platform picker. Original photographs stay in place. Cloud-backed originals need to be available locally when processing reads them.
 4. **Start tagging.** Adding a folder alone does not establish that it has accepted tags. Follow progress in Jobs. Saved jobs may reopen paused; choose Resume when you want them to continue.
 5. **Try ordinary search, then Local AI Search.** Ordinary search uses saved information. Local AI Search is an explicit model-assisted action.
-6. **Check Settings/About** for the installed version and background companion status. For the current release, expect **0.3.0-beta.13 / build 151** on Mac, **0.3.0-beta.8 / build 142** on Linux or **0.3.0-beta.11 / build 149** on Windows; a later signed release may be installed by the same setup command.
+6. **Check Settings/About** for the installed version and background companion status. For the current release, expect **0.3.0-beta.14 / build 152** on Mac, **0.3.0-beta.8 / build 142** on Linux or **0.3.0-beta.11 / build 149** on Windows; a later signed release may be installed by the same setup command.
 
 See [Getting started](https://github.com/sentrybottale/photofindryapp/blob/main/docs/getting-started.md) and [Search](https://github.com/sentrybottale/photofindryapp/blob/main/docs/search.md) for the full workflow.
 
@@ -189,7 +189,7 @@ The current program archives are:
 
 | Platform | Program archive | Download size, excluding your vision model |
 | --- | --- | --- |
-| Apple-silicon Mac | [`PhotoFindry-0.3.0-beta.13-arm64-companion.zip`](https://github.com/sentrybottale/photofindryapp/releases/tag/v0.3.0-beta.13) | 399,827,190 bytes (about 400 MB) |
+| Apple-silicon Mac | [`PhotoFindry-0.3.0-beta.14-arm64-companion.zip`](https://github.com/sentrybottale/photofindryapp/releases/tag/v0.3.0-beta.14) | 399,848,136 bytes (about 400 MB) |
 | Linux x86-64 | [`PhotoFindry-0.3.0-beta.8-linux-x86_64-companion.tar.gz`](https://github.com/sentrybottale/photofindryapp/releases/tag/v0.3.0-beta.8) | 365,548,972 bytes (about 366 MB) |
 | Windows x64 | [`PhotoFindry-0.3.0-beta.11-windows-x86_64-companion.zip`](https://github.com/sentrybottale/photofindryapp/releases/tag/v0.3.0-beta.11) | 88,567,275 bytes (about 89 MB) |
 
@@ -256,22 +256,19 @@ macOS 14 is the declared minimum; Showcase lenses need macOS 15 or later. macOS 
 
 ---
 
-# PhotoFindry 0.3.0-beta.13 · build 151
+# PhotoFindry 0.3.0-beta.14 · build 152
 
-This Mac release makes removing a photo source quick and reliable, lets household tagging keep going when computers of different speeds help, and stops listing rejected review answers as problems. Mac build 151 was published on 28 November 2026. Windows keeps 0.3.0-beta.11 / build 149 and Linux keeps 0.3.0-beta.8 / build 142 on their own signed feeds. Build 150 was a private test build and was not published.
+This Mac release lets paired household computers keep working when your router gives one of them a new address, stops face finding from pausing all processing on large photo sets, and makes the gallery's paging and status controls steadier. Mac build 152 was published on 7 December 2026. Windows keeps 0.3.0-beta.11 / build 149 and Linux keeps 0.3.0-beta.8 / build 142 on their own signed feeds.
 
-**Removing a source.** **Remove source…** now asks whether to keep a restorable archive first; with more than one source, you choose the source before that.
+**Household tagging when an address changes (members).** A paired computer that gets a new network address no longer has to be paired again. On the library, open **Settings → Household tagging**, choose **Change address…** next to the helper and enter the address that computer shows under **Help another computer**: an IPv4 or IPv6 address or a host name (port 47811 is added when you don't give one). PhotoFindry first checks that the same paired computer answers there. If another PhotoFindry computer answers, nothing is saved and you are told so. If nothing answers yet — the computer is asleep, its firewall blocks this library, or the address is wrong — the address is still saved, shown as not yet checked with the reason, and tried again whenever tagging starts or you choose **Check connection**. Every connection still requires the paired computer's key, so a wrong address never sends work to another device; the helper simply stays unused until the address is right.
 
-- **Archive, then remove** goes straight to choosing where to save the archive. It verifies the saved archive, then takes the source's photographs out of the gallery. The source stays in Files as archived, so you can attach it again later. If processing or Local AI Search is running, pause it first.
-- **Remove without archive** asks for one final confirmation that the removal cannot be undone. It then permanently removes the source from PhotoFindry in one job you can follow in Jobs: its photographs and their entries in Removed, their tags, their People faces (and People who appear only in this source) and unshared cached previews.
+On a helping computer, **Change address…** next to a library sets the numeric address (port 47812 unless you give one) that this computer connects out to, which matters when this computer's firewall stops the library from connecting in. It is saved without checking that the library answers there and is replaced automatically the next time that library connects in directly. If the library's address changes while the helper's firewall blocks incoming connections, enter the library's new address on the helper.
 
-Neither path needs a Library cleanup review or a folder check first. Original photographs in the folder are never changed or deleted. Other sources keep their photographs, tags and your own People labels. Without an archive, faces in other sources that were named automatically from the removed source's faces go back to review; with an archive, those faces keep their names, but the archived source's faces no longer name new ones. This also fixes removal failing on large libraries with "Source People metadata exceeds its storage bound."
+When a helper's saved numeric address stops working, or another device now answers there, the library still reaches that helper while the helper is connected out to it (this needs the library's firewall to allow PhotoFindry). The library saves the helper's new address only after a direct connection there proves it is the same paired computer; if the helper's firewall blocks that check, the old address is kept and the helper's own connection is used first from then on. Host names are never changed automatically.
 
-**Household tagging with several computers (members).** A household batch can now run to the end of a 32-photo turn instead of a few photos, so computers wait for each other far less often. Tagging starts on this computer without waiting for helpers; each helper joins the running batch once its connection is ready and keeps it for the turn. Once a helper has finished a photo in the job, it stops taking new photos in a batch when, at its measured speed, its next photo would finish after the other computers had done everything left. A slow laptop therefore rarely holds up a fast PC; a photo it has already started still finishes, and this computer always keeps tagging. Turning a paired helper off in **Settings → Household tagging** stops it from starting new photos within about two seconds. A helper whose connection or model fails, or whose photo passes the three-minute response limit, gets no more photos in that batch, and a photo it could not finish is tagged on this computer. While a tagging job runs with helpers, the tagging strip shows a row for this computer and one for each helper, with its state, its photos per minute once measured and its tagged and failed counts. Helpers on build 149, including Windows, keep working with this library.
+**Face finding no longer pauses all processing.** While finding faces in many photographs, especially full-resolution camera photos, PhotoFindry's face helper could go over its memory limit, and every job then paused with "Processing paused because PhotoFindry or this Mac exceeded its memory budget" until you chose Resume. PhotoFindry now restarts the helper between photographs before it gets that large. This covers automatic face discovery and face scans you start yourself. The faces found, saved names and matching are unchanged. If the Mac itself runs short of memory, processing still pauses safely as before.
 
-**Quieter photo review.** With the default **Current tagging model** reviewer, when an automatic photo-check answer includes wording the pixels cannot establish, such as a count of people, a name, a safety rating, an exact age or details outside a close-up crop, PhotoFindry asks the model once to correct it. If the wording remains, those statements are left out, that check is recorded as unclear and the rest of the review continues. Such an answer never marks an existing saved detail as uncertain or conflicting. A review answer that is still rejected after its one correction keeps your saved tags and is no longer listed in Needs attention, counted as a job failure or shown as a warning in photo details.
-
-**Using more tagging slots.** After **Check performance** suggests tagging more than one photo at a time, a tagging job that is already running keeps the count it started with. Settings now says so: stop the job, then start tagging again (for example with **Tag pending**) to use the new count. Saved tags are kept.
+**Steadier gallery controls.** The page position is now a page number you can type, followed by the page count; press Return or leave the field to open that page (a number past the end opens the last page). Refresh stays available, and Previous and Next stay on while another page of the same list loads, because that page keeps the list's known length; the arrows switch off only on the first or last page, or until a new list's length is known. The order menu sits beside the status tabs: under Untagged it leaves out Recently tagged and Recently improved, the duplicate Relevance entry is gone for the library (the default reads Best match while you search), and AI results keep Relevance and no longer list Library order. While tagging keeps running, originals that wait for your confirmation are explained once in the activity strip with a quieter **Review originals** action; the sidebar model card reports them only when tagging has stopped for them, and a paused job no longer repeats its message. The activity strip no longer has its own Jobs button; open Jobs from the header or the sidebar. In **Files**, **Check now** (or **Check locations**) and **Find new photographs** are now one **Rescan folder** action for that source: it checks the source's saved originals and adds new photographs from its reachable folders as untagged, reading only file names, sizes and dates, and does not start tagging. **Review missing** appears only when the last check found missing photographs, with their count.
 
 Updates preserve the library, originals, model paths, saved lenses and saved work. All inference stays on your computers; a household helper receives only the prepared preview of each photo it tags, over an encrypted connection between paired computers. The MIT client excludes proprietary engine source and private development history. The beta 16 Mac-app migration channel is unchanged.
 
@@ -280,55 +277,48 @@ See QUALIFICATION.md for the exact candidate evidence and hardware limits. Publi
 
 ---
 
-# PhotoFindry 0.3.0-beta.13 / build 151 qualification
+# PhotoFindry 0.3.0-beta.14 / build 152 qualification
 
-Mac build 151 was published on 28 November 2026. Windows keeps 0.3.0-beta.11 / build 149 and Linux keeps 0.3.0-beta.8 / build 142; their receipts are in those releases. Build 150 was a private test build of the source-removal fix and was not published.
+Mac build 152 was published on 7 December 2026. Windows keeps 0.3.0-beta.11 / build 149 and Linux keeps 0.3.0-beta.8 / build 142; their receipts are in those releases.
 
 ## Changes
 
-- **Source removal.** Removing a source failed on a 93,806-photo library with "Source People metadata exceeds its storage bound.": the archived removal capped the People header at 16 MiB while the People store allows 128 MiB, and it reset People revision counters. People rewrites for source removal and permanent deletion now use the store's own 128 MiB bound and its separate counters row. **Remove source…** asks whether to keep an archive. Without one, a final irreversible confirmation queues one journaled removal job that shares the permanent-deletion journal, Jobs recovery and backup blocking with Empty Removed. The source is held inactive before rows are deleted, so discovery cannot add its files back, and each store is cleaned once per source. Permanent removal without an archive needs no Library cleanup review or completed source audit; previously, permanent deletion was only available for reviewed missing entries through Empty Removed. Original photographs are never touched.
-- **Household batches.** A household batch can now be up to the rest of a 32-photo turn instead of a few photos, so computers wait for each other much less often; source checks can still end a batch earlier. Helper connections open in the background while this computer's model starts, join the running batch when ready and last for the turn. Once a helper's pace is measured in the job, it rests when its pace times the others' combined rate exceeds the photos left; this computer never rests. A helper turned off gets no new photo after about two seconds; a helper whose connection or model fails, or whose photo passes the 180 s response limit, gets no more photos in that batch and stops counting as capacity, and its photo is tagged on this computer. The protocol is unchanged, so build 149 helpers keep working.
-- **Per-computer activity.** While a tagging job runs with household helpers, the tagging strip shows one row for this computer and one for each helper (up to eight): its state or why it is not helping, its photos per minute once measured and its tagged and failed counts for that job. Rows use fixed states and reason codes, plus each helper's computer name as recorded at pairing (control characters removed, at most 64 characters); helper error text, addresses and keys are never shown.
-- **Review answers.** With the default Current tagging model reviewer, wording that visual verification cannot establish (people counts, names, safety ratings, exact ages, or whole-scene details from a crop) gets the usual one correction. If it remains, it is left out and that check is recorded as unclear; its other valid observations can still be added as review details when the question was not a targeted check, and such an answer never marks an existing saved detail as uncertain or conflicting. A review answer that is still rejected keeps saved tags, its text and its automatic hold, but is no longer a job failure, a Needs attention item or a photo-detail warning. Existing saved rejections with that wording are hidden when read; older or other improvement issues still show, and no saved data is rewritten.
+- **Household addresses.** A paired helper's saved address can be changed without pairing again. **Change address…** on the library connects to the new address and checks the helper's pinned key; another PhotoFindry computer answering there is refused and nothing is saved, and an address where nothing answers is saved with its reason and checked whenever tagging starts. **Change address…** on a helping computer changes the numeric library address it connects out to. When a saved helper address fails, or a different device now answers there, the library also tries the helper's own outgoing connection with the pinned key, and saves the host it connected from only after a direct pinned connection there succeeds; host names are never changed automatically. The household protocol is unchanged, so build 149 helpers keep working.
+- **Face finding memory.** A warm face helper holds about 1.6–2.0 GB of network memory whatever the photo size, against its fixed 2 GiB limit; with build 151, automatic face finding on these camera photos (up to 40 megapixels) reached 2.28 GB after 13 photos and paused every job. The worker now restarts the helper between photos once its memory reaches 1.25 GiB (or cannot be read). Twenty photos analysed by one long-lived helper and by a fresh helper per photo gave identical results (24 faces, every embedding value equal), so saved faces, names and matching are unchanged.
+- **Gallery controls.** The pager position is an editable page number; Previous, Next and Refresh no longer switch off for each page of the same list; the order menu sits beside the status tabs and offers only orders that fit the status; originals set aside while tagging runs are explained once in the activity strip, which no longer has its own Jobs button; and **Files** has one source-scoped **Rescan folder** action in place of **Check now**/**Check locations** and **Find new photographs**.
 
 No library migration, retagging or folder review is required.
 
+## Qualification library
+
+From this release, the installed checks run on a small representative library instead of a 93,807-photo copy of a personal library (changed on 7 December 2026). It was built once by the release tooling with the candidate itself: 303 real camera photographs (2.7 to 39.8 megapixels, median 39.6) in two folders (300 and 3), each tagged by Qwen3.5 4B Q4_K_M with its BF16 projector, with the semantic index, camera and location metadata and automatic face finding complete (333 faces). Building it took 96 minutes and it occupies 145 MB; its originals are cloned outside it. Every check below gets a fresh clone of it. Search latency, AI candidate pools and recovery at 93,000-photo scale are therefore not re-measured for this release.
+
+Building it is also the face-finding check: all 303 photos and 333 faces were processed while tagging ran, with no memory pause; the face helper's highest sampled footprint was 1.8 GiB. Run one photo at a time in a fresh helper, the per-photo peak was 1.69–1.70 GiB for all 300 photos in the larger folder.
+
 ## Exact candidate checks
 
-The candidate was built and signed once from source revision 223f277. Every check below ran against those exact signed bytes on an Apple M5 MacBook Pro (32 GiB, macOS 27.2.1).
+The candidate was built and signed from source revision 82a5d75 (rebuilding from it reproduced byte-identical archive and envelope). Every check below ran against those exact signed bytes on an Apple M5 MacBook Pro (32 GiB, macOS 27.2.1).
 
-- **Signed lifecycle:** 17 of 17 checks from the published build 149 to candidate 151.
+- **Signed lifecycle:** 17 of 17 checks from the published build 151 to candidate 152.
 - **Real removable-volume churn:** 7 of 7, no skips.
-- **Source matrix (against the exact package):** 1,631 JavaScript tests with 1,605 passes, zero failures and the same 26 optional skips as build 149; 262 Python tests (two opt-in skips); 961 Rust tests with zero failures (18 ignored); and the Swift build.
+- **Source matrix (against the exact package):** 1,639 JavaScript tests with zero failures; 32 were skipped because the fresh release checkout lacked the pinned face sample and grammar validator, and with those inputs present the 6 skips beyond build 151's set all passed against the candidate's own binaries, leaving the same skips as build 151. 262 Python tests (two opt-in skips); every Rust test passed (630 worker tests among them); and the Swift build.
 
-The installed candidate ran the real-core checks on the same 93,807-photo isolated library as build 149, using Qwen3.5 4B Q4_K_M with its BF16 projector and Qwen3 reranker 0.6B Q8:
+The installed candidate ran the real-core checks on a fresh clone of the qualification library, using Qwen3.5 4B Q4_K_M with its BF16 projector and Qwen3 reranker 0.6B Q8:
 
 | Check | Result |
 | --- | --- |
-| Ordinary search | 7,256 matches; 2.92 s |
-| Completed scoped AI | 1 candidate; 21.5 s |
-| Real tagging | 1 copied photograph; 32 observations; 25.4 s |
-| Whole-pool retrieval to saved scores | 26,878 candidates; 26.9 s |
-| Active Stop | 1.57 s; saved results retained |
-| Recovery, retained folder-access owner, uninstall | Completed results reopened; 93,807 photos and all 73 jobs preserved |
+| Ordinary search ("umbrella") | 38 matches; 0.34 s |
+| Completed scoped AI (3-photo folder) | 3 candidates, all refined; 9.2 s |
+| Real tagging | 1 photograph; 41 observations; 32.4 s |
+| Whole-library retrieval to saved scores | 303 candidates; 8.1 s |
+| Active Stop | 1.05 s with 125 scores saved |
+| Recovery, retained folder-access owner, uninstall | Completed results reopened; 303 photos and all 13 jobs preserved |
 
-The Karate user-journey suite ran against the exact signed package; all 7 scenarios passed with no skips, over three runs on the same bytes. The first run passed 4: source remount (2; 3,000 photos reconnected in 4.16 s while reading 1.4 MB of 225 MB of originals), job control, and the library from another Mac. The 3 installed journeys were refused before starting because the disk lacked the 31 GB the fixture's verified recovery copy needs. After space was freed, install lifecycle (signed update in 12.7 s) and tagging, search and AI (tagging 67.5 s, ordinary search 8,969 matches in 14.9 s, whole-library AI 26,878 candidates with Stop in 0.89 s) passed, measured while the household test below also ran on this Mac. The Showcase lens journey's build then measured none of its example photos: the test library, cloned from a live library, still pointed at preview files there that a restore had moved. Its preview paths were pointed at its own copies, and the lens journey passed: the lens built in 51.8 s and a Local AI Search through it kept 36,561 candidates, 3,704 of them in the lens, in 514 s.
-
-**Household tagging: Mac 151 library, Windows 149 helper.** A fresh isolated library on this Mac (18 public test photographs, Qwen3.5 4B) paired with a Windows PC running the published build 149 as its normal installation, whose helping was already on; it paired directly over the LAN in 6.3 s after both computers showed the same code. Each run accepted all 18 photographs, and the tagging strip showed a row for this computer and for the PC (opening, working and idle states):
-
-| Run | Time | Photos per second | Photos tagged by the PC |
-| --- | --- | --- | --- |
-| Mac with the PC helping, first run (PC loading its model) | 385.5 s | 0.047 | 5 |
-| Mac alone | 293.1 s | 0.061 | 0 |
-| Mac with the PC helping | 208.4 s | 0.086 | 6 |
-
-These runs shared this Mac with the Karate journeys above, so they are slower than an idle Mac and are not throughput claims. The trial pairing was removed from the PC afterwards and no process was left on either computer.
-
-**Source removal (measured on private build 150, the same removal code).** On a copy of a 93,807-photo library: Archive, then remove of a 1-photo source finished in 118 s; Remove without archive of a 60,978-photo source finished in 8 min 1 s, clearing 31,819 unshared cached copies (3.31 GB) and keeping the other source's 32,827 photos; every file still referenced afterwards existed. The People header shrank from 112.5 to 36.2 MiB as that source's faces left.
+The Karate user-journey suite ran against the exact signed package; all 7 scenarios passed with no skips. Source remount (2; 3,000 photos reconnected in 4.13 s while reading 1.4 MB of 225 MB of originals), job control, the library from another Mac, install lifecycle (signed update in 10.2 s) and tagging, search and AI (tagging 36.4 s, ordinary search 39 matches, whole-library AI 303 candidates with Stop in 0.58 s) passed in the first run. The Showcase lens journey's build first measured none of its example photos: the release tooling had built the qualification library in a temporary folder and renamed it, so its saved preview paths still named the temporary folder. With the library back at the folder it was built in, the lens journey passed on the same bytes: the lens built in 22.5 s and a Local AI Search through it kept 303 candidates, 62 of them in the lens.
 
 ## Limits
 
-Not tested: an 8 GB Mac, another Mac, macOS 15 or 26, three or more computers in one household batch (the resting and turned-off rules were checked by automated tests), a helper turned off during a real batch, and Windows or Linux as the library (they keep builds 149 and 142). Remove without archive is Mac only.
+Not tested: an 8 GB Mac, another Mac, macOS 15 or 26, household tagging between two real computers in this release (the Windows PC was not on the network; the address change, the impostor refusal and the relay recovery were checked by integration tests with real helper processes and pinned TLS on this Mac), three or more computers in one household batch, and Windows or Linux as the library (they keep builds 149 and 142). The face helper restart was measured on macOS; Windows and Linux do not receive this release.
 
 ## Public delivery
 

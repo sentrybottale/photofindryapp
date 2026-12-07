@@ -33,6 +33,7 @@
     pairController: null,
     pageController: null,
     pageRequestKey: null,
+    pageListKey: null,
     pageContextKey: null,
     pageRefreshQueued: false,
     pageRecoveryBlockedKey: null,
@@ -127,6 +128,13 @@
   searchRecoveryJobs.type = 'button'; searchRecoveryJobs.hidden = true;
   searchRecoveryJobs.addEventListener('click', () => notifyEvent('guide-destination', { panel: 'jobs' }));
   $('library-error').append(searchRecoveryJobs);
+  // The pager's position is this controller's content: an editable page number
+  // followed by the page count.
+  const pageInput = element('input', 'page-input'), pageTotal = element('span', 'page-total');
+  pageInput.id = 'page-input'; pageInput.type = 'text'; pageInput.inputMode = 'numeric'; pageInput.autocomplete = 'off';
+  pageInput.maxLength = 12; pageInput.enterKeyHint = 'go'; pageInput.hidden = true;
+  pageInput.title = 'Type a page number and press Return';
+  $('page-label').replaceChildren(pageInput, pageTotal);
 
   class SessionError extends Error {}
   const SESSION_KEY = 'photofindry.local-session.v2';
@@ -291,11 +299,11 @@
     state.requests.clear();
     clearTimeout(state.queryTimer); clearTimeout(state.stateTimer); clearTimeout(state.galleryRefreshTimer);
     clearPage(); state.libraryLoaded = false; state.galleryRevision = null; state.photoWorkflowKey = null;
-    state.aiJobId = null; state.aiRequestIDs.clear(); state.lastAIInvalidation = ''; state.offset = 0; state.total = 0;
+    state.aiJobId = null; state.aiRequestIDs.clear(); state.lastAIInvalidation = ''; state.offset = 0; state.total = 0; state.pageListKey = null;
     if (replaced) {
       state.scope = { sourceId: '', scopeId: '', status: 'all', sort: 'library', metadataFilters: {}, locationOptions: {}, includeRelated: false };
       $('search').value = ''; state.query = '';
-      $('result-count').textContent = ''; $('page-label').textContent = '';
+      $('result-count').textContent = ''; clearPagination();
       $('global-error').textContent = ''; $('global-error').hidden = true;
       $('library-error-text').textContent = ''; $('library-error').hidden = true;
       showMessage('global-notice', localText('Backup imported. Open Files to choose and confirm the originals folders on this Mac. Saved tags remain available.'));
@@ -329,7 +337,22 @@
     current();
     return result;
   }
-  function getScope() { return { ...state.scope, metadataFilters: { ...state.scope.metadataFilters }, locationOptions: { ...state.scope.locationOptions }, query: $('search').value }; }
+  // The status tabs choose what is shown; the order menu offers only orders that
+  // mean something for it. Untagged photographs have no tagging or improvement
+  // time, so those orders rest while Untagged is shown and return afterwards.
+  // "Library order" and the retired "Relevance" entry were one order: best match
+  // while a search is typed, the library's own order otherwise.
+  const taggedOrders = ['recentlyTagged', 'recentlyImproved'];
+  function effectiveSort(scope) {
+    return scope.sort === 'relevance' || scope.status === 'pending' && taggedOrders.includes(scope.sort) ? 'library' : scope.sort;
+  }
+  function sortChoices() {
+    const dated = [['filename', 'Filename'], ['recentlyTagged', 'Recently tagged'], ['recentlyImproved', 'Recently improved'], ['dateTaken', 'Date taken']];
+    if (state.aiJobId) return [['relevance', 'Relevance'], ...dated];
+    return [['library', $('search').value.trim() ? 'Best match' : 'Library order'],
+      ...dated.filter(([value]) => state.scope.status !== 'pending' || !taggedOrders.includes(value))];
+  }
+  function getScope() { return { ...state.scope, sort: effectiveSort(state.scope), metadataFilters: { ...state.scope.metadataFilters }, locationOptions: { ...state.scope.locationOptions }, query: $('search').value }; }
   function setScope(changes, { reload = true } = {}) {
     if (state.aiJobId && Object.keys(changes).every((key) => key === 'sort')) state.aiSort = changes.sort;
     else { state.scope = { ...state.scope, ...changes }; state.aiJobId = null; }
@@ -354,7 +377,7 @@
     showError: (message) => showMessage('global-error', message),
     showNotice: (message) => showMessage('global-notice', message),
     selectedIDs: () => [...state.selected], getState: () => state.nativeState,
-    getScope, setScope, showPhoto, searchLibrary,
+    getScope, setScope, sortChoices, showPhoto, searchLibrary,
     getPage: () => state.aiJobId && state.lastPage?.aiJobId !== state.aiJobId ? null : state.lastPage,
     getAIJobId: () => state.aiJobId,
     openAIResults: (id, requestId) => {
@@ -606,7 +629,7 @@
     state.pairController?.abort();
     state.pairController = null;
     clearPage();
-    state.total = 0;
+    state.total = 0; state.pageListKey = null;
     state.offset = 0;
     state.query = '';
     state.loading = false;
@@ -617,7 +640,7 @@
     $('library-error').hidden = true;
     searchRecoveryJobs.hidden = true;
     $('result-count').textContent = '';
-    $('page-label').textContent = '';
+    clearPagination();
     $('pair-code').value = '';
     $('pair-code').disabled = false;
     $('pair-submit').disabled = false;
@@ -765,12 +788,42 @@
     catch { if (!state.token) $('pair-error').textContent = 'Browser access was cleared here. If PhotoFindry is still running, reopen it to retry Quit.'; }
   });
 
+  // Paging controls follow the list, never the request in flight: a background
+  // reload or a page that is still loading must not switch them off and on again.
+  // They are unavailable only where there is nowhere to go.
+  function pageCount() { return Math.max(1, Math.ceil(state.total / state.limit)); }
+  let pageDescribed = '';
   function updatePagination() {
-    const pages = Math.max(1, Math.ceil(state.total / state.limit));
-    $('page-label').textContent = state.lastPage?.aiResultsPending ? 'Preparing' : state.total ? `${number.format(Math.floor(state.offset / state.limit) + 1)} / ${number.format(pages)}` : state.aiJobId ? '0 candidates' : '0 photos';
-    $('previous-page').disabled = state.loading || state.offset === 0;
-    $('next-page').disabled = state.loading || state.offset + state.limit >= state.total;
-    $('refresh').disabled = state.loading;
+    const pages = pageCount();
+    const pending = state.lastPage?.aiResultsPending === true;
+    const known = state.total > 0 && !pending;
+    const input = pageInput;
+    if (input.hidden === known) input.hidden = !known;
+    if (known) {
+      const current = String(Math.min(pages, Math.floor(state.offset / state.limit) + 1));
+      // A refresh of the same page keeps a number that is being typed.
+      if (input.dataset.page !== current || document.activeElement !== input) input.value = current;
+      const described = `Page ${current} of ${number.format(pages)}. Type a page number and press Return`;
+      if (input.dataset.page !== current) input.dataset.page = current;
+      if (input.size !== Math.max(2, String(pages).length)) input.size = Math.max(2, String(pages).length);
+      if (pageDescribed !== described) { pageDescribed = described; input.setAttribute('aria-label', described); }
+    } else delete input.dataset.page;
+    // Write only what changed; an unchanged pager is left completely alone.
+    const label = pending ? 'Preparing' : known ? `of ${number.format(pages)}` : state.loading ? '' : state.aiJobId ? '0 candidates' : '0 photos';
+    if (pageTotal.textContent !== label) pageTotal.textContent = label;
+    const first = !known || state.offset === 0, last = !known || state.offset + state.limit >= state.total;
+    if ($('previous-page').disabled !== first) $('previous-page').disabled = first;
+    if ($('next-page').disabled !== last) $('next-page').disabled = last;
+  }
+  function clearPagination() { pageInput.hidden = true; delete pageInput.dataset.page; pageTotal.textContent = ''; }
+  function jumpToPage() {
+    const input = pageInput;
+    const requested = Number.parseInt(input.value.replace(/\D/g, ''), 10);
+    const page = Number.isSafeInteger(requested) && requested > 0 && state.total > 0 ? Math.min(requested, pageCount()) : null;
+    const offset = page === null ? state.offset : (page - 1) * state.limit;
+    delete input.dataset.page;
+    if (offset === state.offset) { updatePagination(); return; }
+    return loadLibrary(offset);
   }
 
   function pageContext(aiJobId, scope, offset) {
@@ -819,10 +872,13 @@
       return;
     }
     const samePage = contextKey === state.pageContextKey;
+    // Another page of the same list keeps its known length, so the page number
+    // and both arrows stay usable while that page loads.
+    const listKey = pageContext(aiJobId, scope, 0);
     clearTimeout(state.queryTimer);
     if (!samePage) {
       clearPage();
-      state.total = 0;
+      if (listKey !== state.pageListKey) state.total = 0;
       notifyEvent('page', null);
     } else {
       state.pageController?.abort();
@@ -831,6 +887,7 @@
     const controller = new AbortController();
     state.pageController = controller;
     state.pageRequestKey = contextKey;
+    state.pageListKey = listKey;
     state.pageRefreshQueued = false;
     const version = state.pageVersion;
     const current = () => !controller.signal.aborted && version === state.pageVersion && state.token
@@ -1939,6 +1996,12 @@
   $('refresh').addEventListener('click', () => loadLibrary(state.offset));
   $('previous-page').addEventListener('click', () => loadLibrary(Math.max(0, state.offset - state.limit)));
   $('next-page').addEventListener('click', () => loadLibrary(state.offset + state.limit));
+  pageInput.addEventListener('focus', () => pageInput.select());
+  pageInput.addEventListener('change', jumpToPage);
+  pageInput.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') { event.preventDefault(); jumpToPage(); pageInput.select(); }
+    else if (event.key === 'Escape') { event.preventDefault(); delete pageInput.dataset.page; updatePagination(); pageInput.select(); }
+  });
   function showAllPhotos() {
     state.aiJobId = null;
     $('search').value = '';
@@ -1971,6 +2034,7 @@
     $('loading-state').hidden = false;
     $('result-count').textContent = 'Updating search…';
     state.loading = true;
+    state.total = 0; state.pageListKey = null;
     updatePagination();
     state.queryTimer = setTimeout(() => loadLibrary(0), 250);
   });

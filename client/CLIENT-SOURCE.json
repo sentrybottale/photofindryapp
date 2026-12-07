@@ -1,5 +1,5 @@
 {
-  "exportManifestSHA256": "3fca22beecd5a606d7a9c22afbf6eddc80bb2b35fac8ee8dccfa736c06eedf88",
+  "exportManifestSHA256": "bfddc06e8dc8998e412965276466f2d6e3db1caf3c0a55fd5a46c714db5ffbd3",
   "files": [
     {
       "bytes": 1182,
@@ -537,9 +537,9 @@
       "sha256": "124a22f842c439d57144b10f6be747b979a4d62358fd6485fbbd321d9ca0758f"
     },
     {
-      "bytes": 78997,
+      "bytes": 84353,
       "path": "tests/companion-gallery.test.js",
-      "sha256": "8df8831e5218a9699aeedbdd0ac00003d041e32d2667211993c31b82b599e4b4"
+      "sha256": "8bfb81fdd1c1a937a6d14d83efc4b967346bc5623e02f2bf7dc52d11dd753382"
     },
     {
       "bytes": 32025,
@@ -552,9 +552,9 @@
       "sha256": "c9b03296c19881740ac56930907fe09ec29a11016588dddcd6cab97d35211a6d"
     },
     {
-      "bytes": 21270,
+      "bytes": 22829,
       "path": "tests/companion-monitor.test.js",
-      "sha256": "65e094058c1ff8ea9f0d919c22e45281617ceb1fd70ff05011ae24627ee33ff4"
+      "sha256": "7e45aa36237147e21e7e736069c35db6bf00293d89c1829227aa44280f79934a"
     },
     {
       "bytes": 22499,
@@ -562,9 +562,9 @@
       "sha256": "1d7a7220494702ee681d1777caffe96c3f9f4ec97b2d39a30dd3d4c056951896"
     },
     {
-      "bytes": 115651,
+      "bytes": 117639,
       "path": "tests/companion-panel-contracts.test.js",
-      "sha256": "a62461425f3c764a4e8bb078d4e6aff61a08def204c2cf07b9ff987a0ae8324a"
+      "sha256": "c3a371627ed7187c2da401eaecc3b168bfaf97e3531d192ca91a369e76feb74c"
     },
     {
       "bytes": 3594,
@@ -587,9 +587,9 @@
       "sha256": "cc02bd63416f6ad6975c606897087e29ae7332222840082de55f39674ab31010"
     },
     {
-      "bytes": 87860,
+      "bytes": 92468,
       "path": "tests/companion-workspace-contracts.test.js",
-      "sha256": "1a984df795533d8891eb6fe8c0528a704bec4a81cf25d87e3a142a187e44b424"
+      "sha256": "6085d3cfc7a412f00eefcb062affc5032b737db51a418e5f04aef67eff45025c"
     },
     {
       "bytes": 5959,
@@ -597,9 +597,9 @@
       "sha256": "b9a80aad0894034d1223bb14bdbf0fdfa30f720b7823152b68c9d04d9ea65314"
     },
     {
-      "bytes": 125641,
+      "bytes": 129958,
       "path": "web-companion/app.js",
-      "sha256": "5414e1c7176909a3834bbc7373de5c21142e6de29ffdb5f5b4eed7ee33a1089f"
+      "sha256": "59347798bb650287a0a8a88216f78379ce0e74ae43db7f2c2d147adb27dc5981"
     },
     {
       "bytes": 2797,
@@ -762,9 +762,9 @@
       "sha256": "a3127de1d7f31388ea103cebc7d85fd6dbba8771df6adad7a0cc619068958433"
     },
     {
-      "bytes": 32168,
+      "bytes": 32262,
       "path": "web-companion/model-monitor.js",
-      "sha256": "211f3ae93c344a1a9f620566af44d01c4715c2c3ccca32c8bac0b02586998e4c"
+      "sha256": "5bf4fc25f9466c9a9a4564e95dc0cae8bb5ab6b8dc224c03088b30de87969cca"
     },
     {
       "bytes": 4098,
@@ -782,9 +782,9 @@
       "sha256": "5a6d638da933b855508d5d8ce31b9fdb064abc0907016caebd82f270e1a70d76"
     },
     {
-      "bytes": 178295,
+      "bytes": 179536,
       "path": "web-companion/panels.js",
-      "sha256": "a28c30bda391c440d3e5634b13daab58a37b3fa66bf8c3b1fa3845196b6bae53"
+      "sha256": "f5aa4f73b1fd07da14c2ca313981f0fb49dadc55e3c8eebfff1f12b6e078c313"
     },
     {
       "bytes": 9682,
@@ -792,9 +792,9 @@
       "sha256": "d3623ea9d3c4678a724e3ebe4b90d47e753df5fe48e1dec91836c76fd7b35a00"
     },
     {
-      "bytes": 39265,
+      "bytes": 40188,
       "path": "web-companion/product-theme.css",
-      "sha256": "9737b0c55cc006ceda8c99ff58845ccbf3da0a9faa2c35bc01b009483c717e7d"
+      "sha256": "217918e7a2db5b5248d23b08a52f60d17bf5636020524a573528677cb6cce93e"
     },
     {
       "bytes": 17883,
@@ -832,13 +832,13 @@
       "sha256": "1f528617037d4fb36e1c66fed98bfe559502730e8b4c721e1dda7d82c13152ca"
     },
     {
-      "bytes": 170826,
+      "bytes": 172106,
       "path": "web-companion/workspace.js",
-      "sha256": "e47fe4288c15aada50fb2686980dd32fce26d2974ea1e9be4bca997cf3a8a869"
+      "sha256": "8a0c229b5672fada477e0fb743d805f1321770616a2cf3436590208d4cef8e8f"
     }
   ],
   "kind": "photofindry-client-source",
   "license": "MIT",
-  "privateBuildRevision": "223f27720c5c4a4cf9f9b14df1e973063c49b5f1",
+  "privateBuildRevision": "82a5d75d65e8d78a7a6a757d368bbbe6e1c7437f",
   "schema": 1
 }

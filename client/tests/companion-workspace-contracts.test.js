@@ -76,6 +76,7 @@ function harness(overrides = {}) {
     getState: () => state, getScope: () => structuredClone(scope), selectedIDs: () => [...selected],
     setScope: async (change) => { calls.push({ name: 'setScope', params: structuredClone(change) }); Object.assign(scope, change); },
     getAIJobId: () => aiId, getPage: () => page,
+    sortChoices: () => overrides.sortChoices?.(scope, aiId) || [[aiId ? 'relevance' : 'library', aiId ? 'Relevance' : 'Library order'], ['filename', 'Filename'], ['recentlyTagged', 'Recently tagged'], ['recentlyImproved', 'Recently improved'], ['dateTaken', 'Date taken']],
     openAIResults: async (id) => { aiId = id; }, returnToLibrary: async () => { aiId = null; },
     setCandidateView: async (view) => { calls.push({ name: 'candidateView', params: { view } }); },
     showNotice: (message) => notices.push(message), showError: (message) => errors.push(message),
@@ -1101,5 +1102,54 @@ for (const platform of ['linux', 'windows']) test(`${platform} Settings and Abou
     assert.equal(ui.calls.some(call=>call.name==='configurePower'), false);
     assert.equal(ui.calls.some(call=>call.name==='configurePhotoReview'), false);
     assert.equal(ui.errors.length, 0);
+  } finally { await ui.close(); }
+});
+
+test('the activity strip keeps job controls only, and set-aside originals read as a quiet aside while tagging continues', async () => {
+  const recovery = { version: 1, phase: 'needsReview', action: 'reviewOriginals', title: 'Some originals need verification',
+    message: 'These originals could not be verified automatically. Review the matching locations below; other verified photos can continue.' };
+  const job = { id: 'tagging-on', kind: 'tagging', title: 'Tag photographs', state: 'running', phase: 'tagging', sourceLifecycleVersion: 1,
+    sourceId: 'work', sourceNextAction: { kind: 'reviewIdentity', sourceId: 'work', rootId: 'work-root' },
+    completed: 40, total: 900, waitingOriginalCount: 12, message: 'Tagging photographs' };
+  const ui = harness({ state: { sources: [{ id: 'work', label: 'Work', roots: [{ id: 'work-root', recovery }] }],
+    jobs: { jobs: [job], activeJobId: job.id, notifications: [] } } }), opened = [];
+  ui.window.PhotoFindryPanels.recoverSource = context => { opened.push(context); };
+  const inside = node => node.children.flatMap(child => [child, ...inside(child)]);
+  try {
+    const strip = ui.ids.get('job-strip'), labels = () => inside(strip).filter(node => node.tagName === 'BUTTON' && node.textContent && !node.hidden).map(node => node.textContent);
+    assert(!labels().includes('Jobs'), 'Jobs already has its own place in the header and navigation');
+    assert(labels().includes('Pause')); assert(labels().includes('Stop'));
+    assert.match(strip.textContent, /Tagging photographs\. 12 originals wait for your confirmation/);
+    assert.match(strip.textContent, /Everything else keeps going/);
+    assert.doesNotMatch(strip.textContent, /matching locations below/, 'Files-panel wording does not leak into the strip');
+    const review = inside(strip).find(node => node.tagName === 'BUTTON' && node.textContent === 'Review originals');
+    assert.equal(review.className.trim(), 'secondary-button', 'A running job does not shout for the aside');
+    await review.click();
+    assert.deepEqual(structuredClone(opened), [{ jobId: job.id, sourceId: 'work', rootId: 'work-root', action: 'reviewOriginals' }]);
+    assert(!ui.calls.some(call => ['jobAction', 'enqueueJob'].includes(call.name)));
+    // Once the job has really stopped for those originals, the engine's wording and a primary action return.
+    ui.state.jobs.jobs = [{ ...job, state: 'paused', pauseReason: 'source-waiting' }]; ui.emit('state', ui.state);
+    assert.match(strip.textContent, /could not be verified automatically/);
+    const blocked = inside(strip).find(node => node.tagName === 'BUTTON' && node.textContent === 'Review originals');
+    assert.equal(blocked.className.trim(), 'primary-button');
+  } finally { await ui.close(); }
+});
+
+test('the order menu lists the gallery\'s current orders and is rebuilt only when they change', async () => {
+  let orders = [['library', 'Library order'], ['filename', 'Filename'], ['recentlyTagged', 'Recently tagged'], ['recentlyImproved', 'Recently improved'], ['dateTaken', 'Date taken']];
+  const ui = harness({ sortChoices: () => orders });
+  try {
+    const menu = ui.all().find(node => node.attributes['aria-label'] === 'Sort photos');
+    const shown = () => menu.children.map(option => `${option.value}:${option.textContent}`).join(',');
+    assert.equal(shown(), 'library:Library order,filename:Filename,recentlyTagged:Recently tagged,recentlyImproved:Recently improved,dateTaken:Date taken');
+    assert(!shown().includes('relevance'), 'Relevance duplicated the default order');
+    const first = menu.children[0]; ui.emit('state', ui.state);
+    assert.equal(menu.children[0], first, 'A state tick leaves an open menu alone');
+    ui.scope.sort = 'recentlyTagged'; ui.emit('scope', ui.scope); assert.equal(menu.value, 'recentlyTagged');
+    orders = [['library', 'Library order'], ['filename', 'Filename'], ['dateTaken', 'Date taken']];
+    ui.scope.status = 'pending'; ui.scope.sort = 'library'; ui.emit('scope', ui.scope);
+    assert.equal(shown(), 'library:Library order,filename:Filename,dateTaken:Date taken'); assert.equal(menu.value, 'library');
+    menu.value = 'dateTaken'; await menu.fire('change');
+    assert.deepEqual(ui.calls.filter(call => call.name === 'setScope').at(-1).params, { sort: 'dateTaken' });
   } finally { await ui.close(); }
 });
