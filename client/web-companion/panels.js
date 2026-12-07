@@ -117,13 +117,14 @@
   const faceScanNotice = (fallback) => (value) => !value?.reusedExisting ? fallback
     : value.state === 'paused' ? 'These photographs are already in a paused face scan. Resume it in Jobs when ready; saved faces are kept.'
       : 'Face discovery for these photographs is already queued or running. Its progress is in Jobs.';
+  function announce(message) {
+    bridge().showNotice(message);
+    if (root && !root.hidden) { root.querySelector('.pfp-local-notice')?.remove(); const banner = notice(message); banner.classList.add('pfp-local-notice'); body.prepend(banner); }
+  }
   async function command(name, params = {}, success) {
     const value = await bridge().action(name, params);
     const message = typeof success === 'function' ? success(value) : success;
-    if (message) {
-      bridge().showNotice(message);
-      if (root && !root.hidden) { root.querySelector('.pfp-local-notice')?.remove(); const banner = notice(message); banner.classList.add('pfp-local-notice'); body.prepend(banner); }
-    }
+    if (message) announce(message);
     return value;
   }
   async function read(name, params = {}) { return bridge().api('/api/action', { action: name, params }, { signal: view.controller?.signal }); }
@@ -818,10 +819,28 @@
       label.dataset.sourceName = source.id;label.classList.add('pfp-source-name');
       label.addEventListener('input', () => { if (label.value === sources().find(item => item.id === source.id)?.label) view.sourceDrafts.delete(source.id); else view.sourceDrafts.set(source.id, label.value); });
     }
+    // One folder action instead of two half-checks: Rescan looks at this source's
+    // saved originals and for photographs added since. Missing-photo review is
+    // offered only when the last completed check found some.
+    const rescan = button('Rescan folder', async () => {
+      await command(rootInfo?.recovery?.version === 1 ? 'retrySourceObservation' : 'checkSources', rootInfo?.recovery?.version === 1 ? { sourceId: source.id, rootId: rootInfo.id } : { sourceId: source.id, automatic: false });
+      const reachable = roots.filter(root => !['offline', 'unavailable', 'permission', 'detached'].includes(root.status) && root.active !== false);
+      const scopes = [...new Set(reachable.map(root => root.scopeId).filter(id => typeof id === 'string' && id))];
+      for (const scopeId of scopes) await bridge().action('discoverFolders', { scopeId, recursive: true });
+      // A source saved without folder scopes keeps the library-wide search.
+      const looking = scopes.length > 0 || reachable.length > 0 || !roots.length;
+      if (!scopes.length && looking) await bridge().action('discoverFolders', { recursive: true });
+      await renderSourcesFresh();
+      announce(looking
+        ? 'Rescanning this folder: checking its saved originals and adding new photographs as untagged. Only file names, sizes and dates are read; tagging does not start.'
+        : 'Checking this folder. New photographs are looked for once it can be reached again.');
+    });
+    rescan.title = 'Checks that saved originals are still here and looks for new photographs. Reads file names, sizes and dates only.';
+    const missingCount = rootInfo?.missing ?? source.missing;
     const sourceOptions = disclosure('Source options', field('Source name', label), row(button('Save name', async () => { if (!label.value.trim()) throw Error('Enter a source name.'); await command('renameSource', { sourceId: source.id, label: label.value.trim() }); view.sourceDrafts.delete(source.id); await renderSourcesFresh(); }),
-      button(automaticSource(source) ? 'Check now' : 'Check locations', async () => { await command(rootInfo?.recovery?.version === 1 ? 'retrySourceObservation' : 'checkSources', rootInfo?.recovery?.version === 1 ? { sourceId: source.id, rootId: rootInfo.id } : { sourceId: source.id, automatic: false }, 'Checking saved locations.'); await renderSourcesFresh(); }),
-      ...(!automaticSource(source) || sourceConflict(source) && rootInfo?.recovery?.version !== 1 ? [button('Review originals', () => { if (roots.length > 1 && !rootInfo) throw Error('Select the saved originals folder above first.'); return connectionPlan(source, rootInfo); })] : []), button('Review missing', () => show('cleanup', { sourceId: source.id })),
-      button('Find new photographs', async () => { await command('discoverFolders', { recursive: true }, 'Finding new photographs in registered folders. This checks file attributes and adds pending records; it does not start tagging.'); await renderSourcesFresh(); })));
+      rescan,
+      ...(!automaticSource(source) || sourceConflict(source) && rootInfo?.recovery?.version !== 1 ? [button('Review originals', () => { if (roots.length > 1 && !rootInfo) throw Error('Select the saved originals folder above first.'); return connectionPlan(source, rootInfo); })] : []),
+      ...(Number.isFinite(missingCount) && missingCount <= 0 ? [] : [button(Number.isFinite(missingCount) ? `Review ${count(missingCount)} missing…` : 'Review missing…', () => show('cleanup', { sourceId: source.id }))])));
     for (const item of roots) sourceOptions.append(el('p', 'pfp-muted', sourceLocation(item)),
       button('Show folder in Finder', () => command('revealSource', { sourceId: source.id, rootId: item.id })));
     if (automaticSource(source)) {

@@ -31,6 +31,7 @@ function harness({ storage = new Map(), origin = 'http://127.0.0.1:54321', fragm
     async fire(name, extra = {}) { for (const listener of this.listeners[name] || []) await listener({ target: this, preventDefault() {}, ...extra }); }
     click(extra) { return this.disabled ? Promise.resolve() : this.fire('click', extra); }
     focus() { document.activeElement = this; }
+    select() {}
     scrollIntoView() {}
     contains(node) { return node === this || this.children.some(child => child.contains(node)); }
     showModal() { this.open = true; }
@@ -1163,4 +1164,79 @@ test('ordinary search follows the native default and keeps related matching an e
     await ui.ids.get('disconnect').click();await ui.flush();
     assert.equal(ui.window.PhotoFindry.getScope().includeRelated,false);
   } finally {await ui.close();}
+});
+
+test('the pager keeps its page number and arrows usable through reloads, and jumps to a typed page', async () => {
+  const ui = harness();
+  try {
+    await ui.pair();
+    const served = offset => page([photo(`p${offset}`)], { totalCount: 300, offset });
+    ui.handlers['/api/library'] = input => served(input.offset);
+    await ui.window.PhotoFindry.refreshLibrary(0); await ui.flush();
+    const [input, total] = ui.ids.get('page-label').children;
+    const previous = ui.ids.get('previous-page'), next = ui.ids.get('next-page'), refresh = ui.ids.get('refresh');
+    const offsets = () => ui.calls.filter(call => call.route === '/api/library').map(call => call.input.offset);
+    assert.equal(input.hidden, false); assert.equal(input.value, '1'); assert.equal(total.textContent, 'of 5');
+    assert.equal(previous.disabled, true, 'There is no page before the first'); assert.equal(next.disabled, false);
+
+    // A background reload of the same page changes no control.
+    const reloading = deferred(); ui.handlers['/api/library'] = () => reloading.promise;
+    const reload = ui.window.PhotoFindry.refreshCurrentPage();
+    assert.equal(next.disabled, false); assert.equal(refresh.disabled, false); assert.equal(total.textContent, 'of 5');
+    reloading.resolve(served(0)); await reload; await ui.flush();
+    assert.equal(next.disabled, false); assert.equal(refresh.disabled, false);
+
+    // Another page of the same list keeps its length while it loads, so paging on works at once.
+    const loading = deferred(); ui.handlers['/api/library'] = () => loading.promise;
+    const paging = next.click();
+    assert.equal(input.value, '2'); assert.equal(total.textContent, 'of 5');
+    assert.equal(previous.disabled, false); assert.equal(next.disabled, false); assert.equal(refresh.disabled, false);
+    ui.handlers['/api/library'] = body => served(body.offset);
+    await next.click(); loading.resolve(served(60)); await paging; await ui.flush();
+    assert.equal(offsets().at(-1), 120); assert.equal(input.value, '3');
+
+    input.value = '5'; await input.fire('change'); await ui.flush();
+    assert.equal(offsets().at(-1), 240); assert.equal(input.value, '5'); assert.equal(next.disabled, true, 'There is no page after the last');
+    input.value = '2'; await input.fire('keydown', { key: 'Enter' }); await ui.flush();
+    assert.equal(offsets().at(-1), 60); assert.equal(input.value, '2');
+    input.value = '999'; await input.fire('change'); await ui.flush();
+    assert.equal(offsets().at(-1), 240, 'A number past the end opens the last page'); assert.equal(input.value, '5');
+    const before = offsets().length;
+    for (const typed of ['', 'abc', '0', '5']) { input.value = typed; await input.fire('change'); await ui.flush(); assert.equal(input.value, '5'); }
+    assert.equal(offsets().length, before, 'An unusable or unchanged number loads nothing');
+
+    // A background reload must not overwrite a number that is being typed.
+    input.focus(); input.value = '3';
+    await ui.window.PhotoFindry.refreshCurrentPage(); await ui.flush();
+    assert.equal(input.value, '3');
+    await input.fire('keydown', { key: 'Escape' }); assert.equal(input.value, '5');
+
+    // A different list starts from an unknown length.
+    const searching = deferred(); ui.handlers['/api/library'] = () => searching.promise;
+    const scoped = ui.window.PhotoFindry.setScope({ status: 'tagged' });
+    assert.equal(input.hidden, true); assert.equal(total.textContent, ''); assert.equal(next.disabled, true);
+    searching.resolve(page([], { totalCount: 0 })); await scoped; await ui.flush();
+    assert.equal(total.textContent, '0 photos'); assert.equal(input.hidden, true);
+  } finally { await ui.close(); }
+});
+
+test('the order menu offers only orders that fit the shown status and restores the chosen one', async () => {
+  const ui = harness();
+  try {
+    await ui.pair();
+    const P = ui.window.PhotoFindry, values = () => P.sortChoices().map(([value]) => value).join(',');
+    const sent = () => ui.calls.filter(call => call.route === '/api/library').at(-1).input;
+    assert.equal(JSON.stringify(P.sortChoices()[0]), '["library","Library order"]');
+    assert.equal(values(), 'library,filename,recentlyTagged,recentlyImproved,dateTaken');
+    await P.setScope({ sort: 'recentlyTagged' }); assert.equal(sent().sort, 'recentlyTagged');
+    await P.setScope({ status: 'pending' });
+    assert.equal(sent().status, 'pending'); assert.equal(sent().sort, 'library', 'Untagged photographs have no tagging time to order by');
+    assert.equal(P.getScope().sort, 'library'); assert.equal(values(), 'library,filename,dateTaken');
+    await P.setScope({ sort: 'dateTaken' }); assert.equal(sent().sort, 'dateTaken');
+    await P.setScope({ sort: 'recentlyTagged', status: 'needsAttention' }); assert.equal(sent().sort, 'recentlyTagged');
+    await P.setScope({ status: 'pending' }); assert.equal(sent().sort, 'library');
+    await P.setScope({ status: 'tagged' }); assert.equal(sent().sort, 'recentlyTagged', 'The chosen order returns with a status it fits');
+    await P.setScope({ sort: 'relevance' }); assert.equal(sent().sort, 'library', 'The retired duplicate entry is the default order');
+    ui.ids.get('search').value = 'dog'; assert.equal(JSON.stringify(P.sortChoices()[0]), '["library","Best match"]');
+  } finally { await ui.close(); }
 });

@@ -266,7 +266,27 @@ test('candidate viewing and source metadata actions use explicit native IDs, and
   try{await ui.window.PhotoFindryPanels.show('sources');await ui.findButton('Preview candidate').click();await ui.findButton('Show candidate in Finder').click();
     const sourceId=ui.state.sources[0].id;assert.deepEqual(ui.calls.find(c=>c.action==='/api/source-candidate-preview').params,{sourceId,photoId:'p',candidateId:'candidate-a'});assert.deepEqual(ui.calls.find(c=>c.action==='revealSourceCandidate').params,{sourceId,photoId:'p',candidateId:'candidate-a'});
     await ui.findButton('Read camera & location metadata').click();assert.deepEqual(ui.calls.find(c=>c.action==='enqueueJob').params,{kind:'metadata',params:{sourceId,force:true}});
-    await ui.findButton('Find new photographs').click();assert.deepEqual(ui.calls.find(c=>c.action==='discoverFolders').params,{recursive:true});assert(!ui.calls.some(c=>c.action==='enqueueJob'&&c.params.kind==='tagging'));
+    await ui.findButton('Rescan folder').click();assert.deepEqual(ui.calls.find(c=>c.action==='checkSources').params,{sourceId,automatic:false});assert.deepEqual(ui.calls.find(c=>c.action==='discoverFolders').params,{recursive:true});assert(!ui.calls.some(c=>c.action==='enqueueJob'&&c.params.kind==='tagging'));
+  }finally{await ui.close();}
+});
+
+test('one Rescan checks a source\'s saved originals and finds its new photographs; missing review appears only when there is something to review',async()=>{
+  const recovery={version:1,phase:'ready',action:'none',title:'Originals connected',message:'Verified originals are ready.'};
+  const source={id:'work',label:'Work',photoCount:9,status:'available',automaticLifecycleVersion:1,missing:0,roots:[
+    {id:'root-a',label:'Drive A',scopeId:'scope-a',status:'available',selected:true,missing:0,recovery},
+    {id:'root-b',label:'Drive B',scopeId:'scope-b',status:'offline',selected:true,missing:0,recovery:{...recovery,phase:'waiting'}}]};
+  const ui=harness({sources:[source]});
+  const labels=()=>ui.all().filter(n=>n.tagName==='BUTTON').map(n=>n.textContent);
+  try{await ui.window.PhotoFindryPanels.show('sources');
+    for(const retired of ['Check now','Check locations','Find new photographs','Review missing'])assert(!labels().includes(retired),retired);
+    assert(!labels().some(label=>/missing/i.test(label)),'Nothing is missing, so there is nothing to review');
+    await ui.findButton('Rescan folder').click();
+    assert.deepEqual(ui.calls.find(c=>c.action==='retrySourceObservation').params,{sourceId:'work',rootId:'root-a'});
+    assert.deepEqual(ui.calls.filter(c=>c.action==='discoverFolders').map(c=>c.params),[{scopeId:'scope-a',recursive:true}],'Only this source\'s reachable folder is searched');
+    assert(!ui.calls.some(c=>c.action==='enqueueJob'),'Rescanning never starts tagging');
+    assert(ui.notices.some(message=>/checking its saved originals and adding new photographs as untagged/.test(message)));
+    ui.state.sources[0].roots[0].missing=3;ui.state.sources[0].missing=3;ui.emit('photofindry:state',structuredClone(ui.state));await ui.window.PhotoFindryPanels.show('sources');
+    assert(labels().includes('Review 3 missing…'));
   }finally{await ui.close();}
 });
 

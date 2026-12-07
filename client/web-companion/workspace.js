@@ -778,12 +778,16 @@
   const sourceChoice = select([['', 'All sources']], ''); sourceChoice.setAttribute('aria-label', 'Source');
   const folderChoice = select([['', 'All folders']], ''); folderChoice.setAttribute('aria-label', 'Folder');
   const statusChoice = select([['all', 'All statuses'], ['pending', 'Pending'], ['tagged', 'Tagged'], ['needsAttention', 'Needs attention']], 'all'); statusChoice.setAttribute('aria-label', 'Photo status');
-  const sortChoice = select([['library', 'Library order'], ['filename', 'Filename'], ['recentlyTagged', 'Recently tagged'], ['recentlyImproved', 'Recently improved'], ['dateTaken', 'Date taken'], ['relevance', 'Relevance']], 'library'); sortChoice.setAttribute('aria-label', 'Sort photos');
+  // The order menu sits beside the status tabs as one view bar. Its entries come
+  // from the gallery, which leaves out orders that mean nothing for the shown status.
+  const sortChoice = select([['library', 'Library order']], 'library'); sortChoice.setAttribute('aria-label', 'Sort photos');
+  let sortSignature = '';
   const relatedChoice = checkbox('Related', true);
   const metadataButton = button('Camera, place & time', openMetadataFilters);
   statusChoice.classList.add('pf-legacy-status');
   $('library-filters').append(sourceChoice, folderChoice, button('Subfolders', openFolderChooser), statusChoice);
-  ($('sort-controls') || $('library-filters')).append(sortChoice);
+  if ($('sort-controls')) { const label = el('span', 'pf-sort-label', 'Sort'); label.setAttribute('aria-hidden', 'true'); $('sort-controls').append(label, sortChoice); }
+  else $('library-filters').append(sortChoice);
   $('library-filters').append(metadataButton, relatedChoice.wrapper);
   sourceChoice.addEventListener('change', () => run(() => P.setScope({ sourceId: sourceChoice.value, scopeId: '' })));
   folderChoice.addEventListener('change', () => run(() => P.setScope({ scopeId: folderChoice.value })));
@@ -840,7 +844,14 @@
     attentionRetry.hidden = scope.status !== 'needsAttention' || Boolean(P.getAIJobId());
     const filterCount = Object.values(scope.metadataFilters).filter((value) => String(value).trim()).length;
     metadataButton.textContent = `Camera, place & time${filterCount ? ` · ${filterCount}` : ''}`;
-    sortChoice.value = P.getAIJobId() ? P.getPage()?.sort || 'relevance' : scope.sort;
+    const orders = P.sortChoices();
+    // Rebuild only for a different list: a state tick must not close an open menu.
+    if (JSON.stringify(orders) !== sortSignature) {
+      sortSignature = JSON.stringify(orders);
+      sortChoice.replaceChildren(...orders.map(([id, label]) => { const item = el('option', '', label); item.value = id; return item; }));
+    }
+    const order = P.getAIJobId() ? P.getPage()?.sort || 'relevance' : scope.sort;
+    sortChoice.value = orders.some(([id]) => id === order) ? order : orders[0][0];
   }
 
   function openFolderChooser() {
@@ -1104,7 +1115,11 @@
     const recover = recovery ? sourceWork && Boolean(job.sourceNextAction?.sourceId || job.sourceId) && (sourceWait || !terminal(job) && job.state !== 'paused' && waiting + missing > 0)
       : sourceWork && !deferredIdentityReview && (!automaticWait || sourceException) && (sourceWait && Boolean(job.sourceNextAction || job.pauseReason === 'safety-source')
       || !['completed', 'cancelled', 'paused'].includes(job.state) && waiting + missing > 0 && Boolean(job.sourceNextAction));
-    const sourceMessage = recover && recovery ? str(recovery.message) : recover ? ({
+    // While the job keeps working, originals that need a person are set aside,
+    // not a stop: say how many and why, and keep the action quiet.
+    const setAside = recover && recovery?.action === 'reviewOriginals' && !sourceWait && !terminal(job);
+    const sourceMessage = setAside ? `${waiting + missing > 0 ? fmt.format(waiting + missing) : 'Some'} originals wait for your confirmation: PhotoFindry found files that look like them but cannot be sure they are the same photographs. Everything else keeps going.`
+      : recover && recovery ? str(recovery.message) : recover ? ({
       reviewIdentity: 'Some originals have conflicting or uncertain identity. Review only these originals in Files; other usable photos can continue.',
       allowAccess: 'Open Files, select this source, and choose its originals folder again to allow access. Saved details are kept.',
     })[job.sourceNextAction?.kind] || '' : '';
@@ -1134,7 +1149,7 @@
     if (waiting) parts.push(`${fmt.format(waiting)} originals waiting`);
     if (failed) parts.push(`${fmt.format(failed)} need attention`);
     if (skipped) parts.push(`${fmt.format(skipped)} removed from library`);
-    return { settled, sourceWait, automaticWait, recover, recovery, checkingIdentity, total, completed, failed, waiting, status, message, sourceMessage, count: parts.join(' · '), meterCompleted };
+    return { settled, sourceWait, automaticWait, recover, recovery, setAside, checkingIdentity, total, completed, failed, waiting, status, message, sourceMessage: sourceMessage === message ? '' : sourceMessage, count: parts.join(' · '), meterCompleted };
   }
   function sourceProgress(job) {
     const explicit = ['prepare', 'checking', 'verify', 'connect', 'publish'].includes(job.phase) ? job.phase : null;
@@ -1186,7 +1201,7 @@
     }
     if (facts.settled) add('retryMissing', 'Tag recovered photos', () => jobAction('retryMissing', job.id));
     if (facts.recover) add('recoverOriginals', facts.recovery ? ({ chooseFolder: 'Choose originals folder', allowAccess: 'Allow folder access', reviewOriginals: 'Review originals', showFolder: 'Open originals folder', recoverCompanion: 'Recover connection' })[facts.recovery.action] || 'Connection status'
-      : job.sourceNextAction?.kind === 'reviewIdentity' ? 'Review originals' : job.sourceNextAction?.kind === 'allowAccess' ? 'Open Files' : job.sourceNextAction?.title || 'Find originals', () => recoveryAction(job, facts.recovery?.action), true);
+      : job.sourceNextAction?.kind === 'reviewIdentity' ? 'Review originals' : job.sourceNextAction?.kind === 'allowAccess' ? 'Open Files' : job.sourceNextAction?.title || 'Find originals', () => recoveryAction(job, facts.recovery?.action), !facts.setAside);
     else if (job.state === 'paused' && !facts.automaticWait && !facts.settled) add('resume', 'Resume', () => jobAction('resume', job.id), true);
     else if (compact && facts.sourceWait && !facts.recover && !facts.automaticWait && !facts.checkingIdentity) add('recoverOriginals', 'Open Files', () => recoveryAction(job));
     if (!facts.recovery && job.state === 'paused' && job.sourceNextAction?.kind === 'allowAccess') add('retryAccess', 'Retry access', () => jobAction('resume', job.id));
@@ -1762,7 +1777,7 @@
     }
     set('activity-count', checking ? `${fmt.format(completed)} of ${fmt.format(total)} sample checks${job.kind === 'tagging' ? ` · ${facts.count}` : ''}` : facts.count);
     $('activity-count').hidden = total === 0;
-    set('activity-detail', checking ? job.kind === 'tagging' ? 'Tagging starts automatically when this check finishes. Sample checks do not count as tagged photographs.' : localText('Finding suitable settings for this Mac. Saved photo details stay unchanged.') : [facts.message, facts.sourceMessage].filter(Boolean).join(' '));
+    set('activity-detail', checking ? job.kind === 'tagging' ? 'Tagging starts automatically when this check finishes. Sample checks do not count as tagged photographs.' : localText('Finding suitable settings for this Mac. Saved photo details stay unchanged.') : [facts.sourceMessage && facts.message && !/[.!?…]$/.test(facts.message) ? `${facts.message}.` : facts.message, facts.sourceMessage].filter(Boolean).join(' '));
     const timing = snapshot.monitor?.jobTiming;
     let estimate = '';
     if (!checking && job.kind === 'tagging' && timing && snapshot.job?.jobId === job.id && !facts.settled) {
@@ -1778,12 +1793,11 @@
     const reviewText = job.kind === 'improve' ? reviewChangeSummary(story?.lastCompleted?.improvement) : '';
     set('activity-review', reviewText); $('activity-review').hidden = !lastId || !reviewText;
     const controls = $('activity-controls');
-    const controlsIdentity = JSON.stringify([job.id, job.state, snapshot.jobs?.paused, job.waitingForSchedule, facts.automaticWait, facts.settled, facts.recover, job.sourceNextAction, sample.phase]);
+    const controlsIdentity = JSON.stringify([job.id, job.state, snapshot.jobs?.paused, job.waitingForSchedule, facts.automaticWait, facts.settled, facts.recover, facts.setAside, facts.recovery?.action, job.sourceNextAction, sample.phase]);
     if (controls.dataset.identity !== controlsIdentity) {
       controls.dataset.identity = controlsIdentity;
       if (job.kind === 'performance') { const stop = button('Stop check', () => P.action('cancelModelOptimization')); stop.disabled = sample.phase === 'saving'; stop.dataset.locked = String(stop.disabled); controls.replaceChildren(stop); }
       else controls.replaceChildren(...jobActions(job, true));
-      controls.append(button('Jobs', openJobs));
       if (!['running', 'pausing'].includes(job.state)) controls.append(button('Dismiss summary', () => { dismissedActivity.add(job.id); renderActivity(); }));
     }
     updateStory(job, story);

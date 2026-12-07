@@ -294,6 +294,25 @@ test('a source-held tagging job exposes its scoped recovery even when the model 
   ui.disconnect();
 });
 
+test('tagging that keeps running with a few originals set aside puts no warning beside the model controls', async () => {
+  const ui = harness();
+  const recovery = { version: 1, phase: 'needsReview', action: 'reviewOriginals', message: 'These originals could not be verified automatically. Review the matching locations below; other verified photos can continue.' };
+  const job = { id: 'tagging-on', kind: 'tagging', state: 'running', sourceId: 'work', waitingOriginalCount: 12,
+    sourceNextAction: { kind: 'reviewIdentity', sourceId: 'work', rootId: 'work-root' } };
+  const state = { workerGeneration: 0, settings: { modelConfigured: true, projectorConfigured: true },
+    sources: [{ id: 'work', roots: [{ id: 'work-root', recovery }] }],
+    jobs: { jobs: [job] }, monitor: metric({ phase: 'idle' }), runtime: { status: 'ready' } };
+  ui.setFullState(state); ui.setAPI(() => state); ui.connect(); await ui.window.PhotoFindryModelMonitor.refresh();
+  assert.equal(ui.find('Review originals').hidden, true);
+  assert.doesNotMatch(ui.body.textContent, /could not be verified automatically/);
+  assert.match(ui.body.textContent, /A job is using the processing lane/);
+  const held = { ...state, jobs: { jobs: [{ ...job, state: 'paused', pauseReason: 'source-waiting' }] } };
+  ui.setFullState(held); ui.emit('photofindry:state', held);
+  assert.equal(ui.find('Review originals').hidden, false, 'Tagging that has stopped for its originals still says so');
+  assert.match(ui.body.textContent, /could not be verified automatically/);
+  ui.disconnect();
+});
+
 test('loading and failed startup remain visible without an active model, and retry can reach ready', async () => {
   const ui = harness();
   let state = { workerGeneration: 0, settings: { modelConfigured: true, projectorConfigured: true }, jobs: { jobs: [] },
